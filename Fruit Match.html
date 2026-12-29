@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fruit Match</title>
+<meta name="claude:search" content="A memory matching card game with fruit pictures. Flip two cards at a time to find all eight pairs in as few moves as possible. Also known as concentration or pairs.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;box-sizing:border-box;--bg:#e7f3ee;--ink:#12382e;--back:#1f7a5c;--face:#fff;--done:#ffe08a;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f241e;--ink:#e4f5ee;--back:#2f9a76;--face:#1d3a32;--done:#7a5f10}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f241e;--ink:#e4f5ee;--back:#2f9a76;--face:#1d3a32;--done:#7a5f10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;text-align:center}
+main{width:min(94vw,420px,calc(100vh - 190px));min-width:260px;margin:0 auto;padding:16px 0}
+h1{margin:0 0 4px;font-size:2rem}
+p{margin:6px 0 12px;min-height:1.4em}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+button{font:inherit;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.card{aspect-ratio:1;padding:0;background:var(--back);font-size:clamp(1.8rem,9vw,2.8rem)}
+.card.open{background:var(--face)}
+.card.done{background:var(--done)}
+#again{margin-top:14px;padding:10px 24px;background:var(--ink);color:var(--bg);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Fruit Match</h1>
+<p id="info" aria-live="polite"></p>
+<div id="board"></div>
+<button id="again">New game</button>
+</main>
+<script>
+const fruits=['🍎','🍌','🍇','🍓','🍉','🍍','🥝','🍒'];
+const board=document.getElementById('board'),info=document.getElementById('info');
+let first,locked,moves,pairs,timer;
+
+function show(card,up){
+  card.textContent=up?card.dataset.f:'';
+  card.classList.toggle('open',up);
+  card.setAttribute('aria-label',up?card.dataset.f:'Hidden card');
+}
+
+function start(){
+  clearTimeout(timer);
+  first=null;locked=false;moves=0;pairs=0;
+  info.textContent='Tap two cards to find a pair.';
+  const deck=[...fruits,...fruits];
+  for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  board.textContent='';
+  for(const f of deck){
+    const c=document.createElement('button');
+    c.className='card';c.dataset.f=f;
+    show(c,false);
+    c.onclick=()=>pick(c);
+    board.appendChild(c);
+  }
+}
+
+function pick(c){
+  if(locked||c===first||c.classList.contains('done'))return;
+  show(c,true);
+  if(!first){first=c;return;}
+  const a=first;first=null;moves++;
+  if(a.dataset.f===c.dataset.f){
+    a.classList.add('done');c.classList.add('done');
+    pairs++;
+    info.textContent=pairs===8?`You won in ${moves} moves! 🎉`:`Moves: ${moves}. Pairs: ${pairs} of 8.`;
+  }else{
+    locked=true;
+    info.textContent=`Moves: ${moves}. Pairs: ${pairs} of 8.`;
+    timer=setTimeout(()=>{show(a,false);show(c,false);locked=false;},700);
+  }
+}
+
+document.getElementById('again').onclick=start;
+start();
+</script>
+</body>
+</html>
